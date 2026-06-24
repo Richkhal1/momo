@@ -1,0 +1,81 @@
+# ═══════════════════════════════════════════════════════════
+# MoMo Global — Prometheus Configuration
+# ═══════════════════════════════════════════════════════════
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  scrape_timeout: 10s
+  external_labels:
+    environment: production
+    project: momoglobal
+
+# Alerting
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+      scheme: http
+      timeout: 10s
+
+# Rule files
+rule_files:
+  - "alerts.yml"
+
+# Scrape targets
+scrape_configs:
+  # ── API (NestJS / Prometheus metrics) ──────────────
+  - job_name: "api"
+    metrics_path: "/metrics"
+    scheme: http
+    static_configs:
+      - targets:
+          - "api:4000"
+        labels:
+          service: "api"
+          tier: "backend"
+
+  # ── PostgreSQL ─────────────────────────────────────
+  - job_name: "postgres"
+    static_configs:
+      - targets:
+          - "postgres-exporter:9187"
+        labels:
+          service: "postgres"
+          tier: "database"
+
+  # ── Redis ──────────────────────────────────────────
+  - job_name: "redis"
+    static_configs:
+      - targets:
+          - "redis-exporter:9121"
+        labels:
+          service: "redis"
+          tier: "cache"
+
+  # ── Node (host metrics) ────────────────────────────
+  - job_name: "node"
+    static_configs:
+      - targets:
+          - "node-exporter:9100"
+        labels:
+          service: "node"
+          tier: "infrastructure"
+
+  # ── Nginx ──────────────────────────────────────────
+  - job_name: "nginx"
+    static_configs:
+      - targets:
+          - "nginx-exporter:9113"
+        labels:
+          service: "nginx"
+          tier: "reverse-proxy"
+
+  # ── Docker Engine ──────────────────────────────────
+  - job_name: "docker"
+    static_configs:
+      - targets:
+          - "cadvisor:8080"
+        labels:
+          service: "docker"
+          tier: "infrastructure"

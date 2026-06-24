@@ -1,0 +1,179 @@
+{
+  "__inputs": [],
+  "__requires": [],
+  "title": "MoMo Global — API Overview",
+  "uid": "momoglobal-api-overview",
+  "version": 1,
+  "timezone": "utc",
+  "editable": false,
+  "tags": ["momoglobal", "api"],
+  "time": { "from": "now-6h", "to": "now" },
+  "refresh": "30s",
+  "panels": [
+    {
+      "title": "HTTP Requests (rate / 5m)",
+      "type": "graph",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum by(status) (rate(http_requests_total[5m]))",
+          "legendFormat": "{{ status }}"
+        }
+      ]
+    },
+    {
+      "title": "HTTP Response Time (p95)",
+      "type": "graph",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by(le) (rate(http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "p95"
+        },
+        {
+          "expr": "histogram_quantile(0.50, sum by(le) (rate(http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by(le) (rate(http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "p99"
+        }
+      ]
+    },
+    {
+      "title": "Active BullMQ Jobs by Queue",
+      "type": "graph",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "bullmq_queue_waiting_count",
+          "legendFormat": "{{ queue }} - waiting"
+        },
+        {
+          "expr": "bullmq_queue_active_count",
+          "legendFormat": "{{ queue }} - active"
+        },
+        {
+          "expr": "bullmq_queue_failed_count",
+          "legendFormat": "{{ queue }} - failed"
+        }
+      ]
+    },
+    {
+      "title": "System Resources",
+      "type": "graph",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "100 - (avg by(instance) (rate(node_cpu_seconds_total{mode='idle'}[5m])) * 100)",
+          "legendFormat": "CPU %"
+        },
+        {
+          "expr": "(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes * 100",
+          "legendFormat": "Memory %"
+        }
+      ]
+    },
+    {
+      "title": "PostgreSQL Connections",
+      "type": "graph",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [
+        {
+          "expr": "pg_stat_activity_count",
+          "legendFormat": "connections"
+        }
+      ]
+    },
+    {
+      "title": "Redis Memory",
+      "type": "graph",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "targets": [
+        {
+          "expr": "redis_memory_used_bytes",
+          "legendFormat": "used"
+        },
+        {
+          "expr": "redis_memory_max_bytes",
+          "legendFormat": "max"
+        }
+      ]
+    },
+    {
+      "title": "Disk Usage",
+      "type": "gauge",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 24 },
+      "targets": [
+        {
+          "expr": "node_filesystem_avail_bytes{mountpoint='/'} / node_filesystem_size_bytes{mountpoint='/'} * 100",
+          "legendFormat": "free %"
+        }
+      ]
+    },
+    {
+      "title": "API Health (up/down)",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 24 },
+      "targets": [
+        { "expr": "up{job='api'}", "legendFormat": "{{ instance }}" }
+      ]
+    },
+    {
+      "title": "Webhook Delivery Status (rate / 5m)",
+      "type": "graph",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
+      "targets": [
+        {
+          "expr": "rate(webhook_delivery_total[5m])",
+          "legendFormat": "{{ status }}"
+        }
+      ]
+    },
+    {
+      "title": "Revenue (GHS, daily)",
+      "type": "graph",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 30 },
+      "targets": [
+        {
+          "expr": "sum by(metric) (daily_metric_value{metric='revenue'})",
+          "legendFormat": "{{ dimension }}"
+        }
+      ]
+    },
+    {
+      "title": "Active Users (daily)",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 30 },
+      "targets": [
+        {
+          "expr": "daily_metric_value{metric='active_users',dimension='total'}",
+          "legendFormat": "active users"
+        }
+      ]
+    },
+    {
+      "title": "Signups (daily)",
+      "type": "graph",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 38 },
+      "targets": [
+        {
+          "expr": "daily_metric_value{metric='signups',dimension='total'}",
+          "legendFormat": "signups"
+        }
+      ]
+    },
+    {
+      "title": "Cards Created (daily)",
+      "type": "graph",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 38 },
+      "targets": [
+        {
+          "expr": "daily_metric_value{metric='cards_created',dimension='total'}",
+          "legendFormat": "cards"
+        }
+      ]
+    }
+  ],
+  "schemaVersion": 36
+}

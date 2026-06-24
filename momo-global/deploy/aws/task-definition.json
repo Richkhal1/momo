@@ -1,0 +1,60 @@
+{
+  "family": "momoglobal-api",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "arn:aws:iam::ACCOUNT_ID:role/momoglobal-ecs-execution",
+  "taskRoleArn": "arn:aws:iam::ACCOUNT_ID:role/momoglobal-ecs-task",
+  "runtimePlatform": {
+    "operatingSystemFamily": "LINUX",
+    "cpuArchitecture": "ARM64"
+  },
+  "containerDefinitions": [
+    {
+      "name": "api",
+      "image": "ghcr.io/ORGANIZATION/momo-global:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 4000,
+          "protocol": "tcp",
+          "appProtocol": "http"
+        }
+      ],
+      "environment": [
+        { "name": "NODE_ENV", "value": "production" },
+        { "name": "PORT", "value": "4000" }
+      ],
+      "secrets": [
+        { "name": "DATABASE_URL", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/momoglobal/DATABASE_URL" },
+        { "name": "REDIS_HOST", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/momoglobal/REDIS_HOST" },
+        { "name": "REDIS_PASSWORD", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/momoglobal/REDIS_PASSWORD" },
+        { "name": "JWT_SECRET", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/momoglobal/JWT_SECRET" },
+        { "name": "CARD_ENCRYPTION_KEY", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/momoglobal/CARD_ENCRYPTION_KEY" },
+        { "name": "SMTP_HOST", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/momoglobal/SMTP_HOST" },
+        { "name": "SMTP_USER", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/momoglobal/SMTP_USER" },
+        { "name": "SMTP_PASS", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/momoglobal/SMTP_PASS" },
+        { "name": "TWILIO_ACCOUNT_SID", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/momoglobal/TWILIO_ACCOUNT_SID" },
+        { "name": "TWILIO_AUTH_TOKEN", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/momoglobal/TWILIO_AUTH_TOKEN" },
+        { "name": "MTN_MOMO_API_KEY", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/momoglobal/MTN_MOMO_API_KEY" },
+        { "name": "MTN_MOMO_API_SECRET", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/momoglobal/MTN_MOMO_API_SECRET" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/momoglobal-api",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "api"
+        }
+      },
+      "healthCheck": {
+        "command": ["CMD-SHELL", "curl -f http://localhost:4000/health || exit 1"],
+        "interval": 30,
+        "timeout": 10,
+        "retries": 3,
+        "startPeriod": 40
+      }
+    }
+  ]
+}

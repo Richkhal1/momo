@@ -1,0 +1,146 @@
+# ═══════════════════════════════════════════════════════════
+# MoMo Global — Prometheus Alert Rules
+# ═══════════════════════════════════════════════════════════
+
+groups:
+  - name: momoglobal-api
+    interval: 30s
+    rules:
+      # ── API Availability ──────────────────────────────
+      - alert: APIInstanceDown
+        expr: up{job="api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API instance down"
+          description: "{{ $labels.instance }} has been down for over 1 minute."
+
+      - alert: APIScrapeFailure
+        expr: scrape_duration_seconds > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API scraping is slow"
+          description: "Scrape took >5s for {{ $labels.instance }}"
+
+      # ── HTTP Errors ──────────────────────────────────
+      - alert: High5xxRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High 5xx error rate ({{ $value | humanizePercentage }})"
+          description: "5xx errors > 5% of requests for {{ $labels.instance }}"
+
+      - alert: High4xxRate
+        expr: rate(http_requests_total{status=~"4.."}[5m]) / rate(http_requests_total[5m]) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High 4xx error rate ({{ $value | humanizePercentage }})"
+
+      # ── Response Times ───────────────────────────────
+      - alert: SlowResponses
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 response time > 2s"
+          description: "p95 is {{ $value }}s for {{ $labels.instance }}"
+
+      # ── Database ──────────────────────────────────────
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL is down"
+
+      - alert: PostgresHighConnections
+        expr: pg_stat_activity_count > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "PostgreSQL connections > 80"
+
+      - alert: PostgresReplicationLag
+        expr: pg_replication_lag > 10
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL replication lag > 10s"
+
+      # ── Redis ─────────────────────────────────────────
+      - alert: RedisDown
+        expr: redis_up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis is down"
+
+      - alert: RedisHighMemory
+        expr: redis_memory_used_bytes / redis_memory_max_bytes > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Redis memory > 85%"
+
+      # ── System ───────────────────────────────────────
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU > 80% for 10 minutes"
+
+      - alert: HighMemoryUsage
+        expr: (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes > 0.85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Memory > 85%"
+
+      - alert: DiskSpaceLow
+        expr: node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} < 0.15
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Disk space < 15%"
+
+      - alert: DiskSpaceWarning
+        expr: node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} < 0.20
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk space < 20%"
+
+      # ── BullMQ Queue Depth ────────────────────────────
+      - alert: QueueBacklog
+        expr: bullmq_queue_waiting_count > 1000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "BullMQ queue {{ $labels.queue }} has {{ $value }} waiting jobs"
+
+      - alert: QueueDeadLetters
+        expr: bullmq_queue_failed_count > 50
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "BullMQ queue {{ $labels.queue }} has {{ $value }} failed jobs"

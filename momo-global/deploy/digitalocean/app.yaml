@@ -1,0 +1,50 @@
+name: momoglobal-api
+region: nyc
+services:
+  - name: api
+    image:
+      registry_type: GHCR
+      registry: ghcr.io
+      repository: ORGANIZATION/momo-global
+      tag: latest
+    instance_size_slug: professional-xs
+    instance_count: 2
+    http_port: 4000
+    health_check:
+      http_path: /health
+      initial_delay_seconds: 30
+      period_seconds: 30
+      timeout_seconds: 10
+      success_threshold: 1
+      failure_threshold: 3
+    envs:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4000"
+      - key: DATABASE_URL
+        value: ${DATABASE_URL}
+      - key: REDIS_HOST
+        value: ${REDIS_HOST}
+      - key: REDIS_PORT
+        value: "6379"
+      - key: REDIS_PASSWORD
+        value: ${REDIS_PASSWORD}
+      - key: JWT_SECRET
+        value: ${JWT_SECRET}
+      - key: JWT_ISSUER
+        value: momo-global
+      - key: JWT_AUDIENCE
+        value: momo-global-api
+      - key: CORS_ORIGIN
+        value: https://momoglobal.com
+      - key: PAYMENT_DEFAULT_PROVIDER
+        value: MTN_MOMO
+      - key: CARD_ENCRYPTION_KEY
+        value: ${CARD_ENCRYPTION_KEY}
+databases:
+  - name: momoglobal-db
+    engine: PG
+    version: "16"
+    production: true
+    db_name: momoglobal
